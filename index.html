@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>GasKoiPabo BD - Find Fuel Anywhere</title>
+
+    <style>
+        /* ---------- RESET & ROOT ---------- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        :root {
+            --primary: #0b2a3b;
+            --primary-light: #1a4b5e;
+            --gold: #f5b042;
+            --bg: #f4f7fb;
+            --card-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+            --radius: 14px;
+        }
+        body {
+            background: var(--bg);
+            color: #1a2a3a;
+        }
+
+        /* ---------- TOAST SYSTEM ---------- */
+        #toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 380px;
+            width: 90%;
+            pointer-events: none;
+        }
+        .toast {
+            background: white;
+            padding: 14px 22px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            border-left: 6px solid var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transform: translateX(120%);
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s;
+            opacity: 0;
+            pointer-events: auto;
+            font-size: 15px;
+            font-weight: 500;
+        }
+        .toast.show {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        .toast.success {
+            border-left-color: #2e7d32;
+        }
+        .toast.error {
+            border-left-color: #c62828;
+        }
+        .toast.info {
+            border-left-color: #0b2a3b;
+        }
+        .toast .icon {
+            font-size: 24px;
+        }
+        .toast .msg {
+            flex: 1;
+        }
+
+        /* ---------- NAVBAR ---------- */
+        .navbar {
+            background: var(--primary);
+            color: white;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+        }
+        .logo {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+        .logo span {
+            color: var(--gold);
+        }
+        .nav-links {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .nav-links a {
+            color: #e0edf5;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+            padding: 6px 12px;
+            border-radius: 30px;
+            transition: 0.3s;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .nav-links a:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--gold);
+        }
+        .nav-links .cta-btn {
+            background: var(--gold);
+            color: var(--primary);
+            padding: 6px 18px;
+            border-radius: 30px;
+            font-weight: 700;
+        }
+        .nav-links .cta-btn:hover {
+            background: #ffc107;
+            color: #0b2a3b;
+            transform: scale(1.02);
+        }
+
+        /* ---------- HERO ---------- */
+        .hero {
+            background: linear-gradient(145deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            padding: 30px 20px 25px;
+            text-align: center;
+            border-bottom: 3px solid var(--gold);
+        }
+        .hero h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+        .hero h1 span {
+            color: var(--gold);
+        }
+        .hero p {
+            font-size: 16px;
+            max-width: 700px;
+            margin: 0 auto 8px;
+            opacity: 0.9;
+        }
+        .hero .mission-highlight {
+            background: rgba(255, 255, 255, 0.07);
+            padding: 12px 20px;
+            border-radius: 10px;
+            display: inline-block;
+            font-size: 14px;
+            border-left: 4px solid var(--gold);
+            max-width: 850px;
+            line-height: 1.5;
+            margin-top: 4px;
+        }
+
+        /* ---------- CONTROLS PANEL ---------- */
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            padding: 14px 20px;
+            background: white;
+            border-bottom: 1px solid #e2eaf1;
+            position: sticky;
+            top: 72px;
+            z-index: 500;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+        }
+        .controls .search-wrap {
+            flex: 2;
+            min-width: 180px;
+        }
+        .controls input,
+        .controls select {
+            padding: 10px 16px;
+            border: 2px solid #e2eaf1;
+            border-radius: 50px;
+            font-size: 14px;
+            outline: none;
+            transition: 0.3s;
+            width: 100%;
+            background: #fafcfe;
+        }
+        .controls input:focus,
+        .controls select:focus {
+            border-color: var(--primary);
+            background: white;
+        }
+        .controls .filter-group {
+            display: flex;
+            gap: 4px;
+            background: #f0f4f8;
+            padding: 4px;
+            border-radius: 50px;
+            flex-wrap: wrap;
+        }
+        .controls .filter-btn {
+            padding: 7px 16px;
+            border: none;
+            border-radius: 50px;
+            font-weight: 700;
+            cursor: pointer;
+            background: transparent;
+            transition: 0.3s;
+            color: #1a2a3a;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+        .controls .filter-btn.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 10px rgba(11, 42, 59, 0.25);
+        }
+        .controls .filter-btn:hover:not(.active) {
+            background: #dde6ed;
+        }
+
+        .controls .action-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .action-btn {
+            padding: 9px 16px;
+            border: none;
+            border-radius: 50px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.25s;
+            font-size: 13px;
+            background: var(--primary);
+            color: white;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(11, 42, 59, 0.25);
+        }
+        .action-btn.google-btn {
+            background: #4285f4;
+        }
+        .action-btn.google-btn:hover {
+            background: #3367d6;
+        }
+        .action-btn.add-btn {
+            background: #2e7d32;
+        }
+        .action-btn.add-btn:hover {
+            background: #1b5e20;
+        }
+        .action-btn.danger-btn {
+            background: #b71c1c;
+        }
+        .action-btn.danger-btn:hover {
+            background: #880e0e;
+        }
+        .action-btn.location-btn {
+            background: #00695c;
+        }
+        .action-btn.location-btn:hover {
+            background: #004d40;
+        }
+        .station-counter {
+            background: #e8edf2;
+            padding: 5px 16px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        /* ---------- GOOGLE MAP ---------- */
+        #map {
+            height: 580px;
+            width: 100%;
+            border-bottom: 3px solid var(--primary);
+            background: #e8edf2;
+        }
+        /* Google Maps container responsiveness fix */
+        .gm-style {
+            width: 100%;
+        }
+
+        /* ---------- OFFICIAL / BPC SECTION ---------- */
+        .official-section {
+            background: #e8f0f8;
+            padding: 28px 20px;
+            text-align: center;
+            border-bottom: 1px solid #d0dce8;
+        }
+        .official-section h3 {
+            color: var(--primary);
+            font-size: 22px;
+        }
+        .official-section h3 span {
+            color: var(--gold);
+        }
+        .official-section .bpc-box {
+            max-width: 850px;
+            margin: 14px auto 0;
+            background: white;
+            padding: 20px 28px;
+            border-radius: var(--radius);
+            box-shadow: var(--card-shadow);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+        .official-section .bpc-box p {
+            font-size: 15px;
+            color: #1a2a3a;
+            line-height: 1.6;
+            flex: 1;
+            min-width: 200px;
+            text-align: left;
+        }
+        .official-section .bpc-box .status-badge {
+            background: var(--primary);
+            color: white;
+            padding: 8px 22px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+        .official-section .bpc-box .status-badge span {
+            color: var(--gold);
+        }
+
+        /* ---------- ABOUT ---------- */
+        .about-section {
+            padding: 35px 20px;
+            max-width: 1000px;
+            margin: 0 auto;
+            text-align: center;
+        }
+        .about-section h2 {
+            font-size: 26px;
+            color: var(--primary);
+            margin-bottom: 14px;
+        }
+        .about-section h2 span {
+            color: var(--gold);
+        }
+        .about-section .mission-box {
+            background: white;
+            padding: 28px 32px;
+            border-radius: var(--radius);
+            box-shadow: var(--card-shadow);
+            font-size: 16px;
+            line-height: 1.8;
+            color: #1a2a3a;
+            border-top: 6px solid var(--gold);
+            text-align: left;
+        }
+
+        /* ---------- MODAL ---------- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(4px);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+        .modal-overlay.show {
+            display: flex;
+        }
+        .modal-box {
+            background: white;
+            max-width: 520px;
+            width: 100%;
+            padding: 28px 30px 32px;
+            border-radius: 24px;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.3);
+            position: relative;
+            max-height: 95vh;
+            overflow-y: auto;
+            animation: modalPop 0.3s ease;
+        }
+        @keyframes modalPop {
+            from {
+                transform: scale(0.92) translateY(20px);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1) translateY(0);
+                opacity: 1;
+            }
+        }
+        .modal-box h2 {
+            color: var(--primary);
+            font-size: 26px;
+            margin-bottom: 4px;
+        }
+        .modal-box .sub {
+            color: #5a6f7e;
+            margin-bottom: 18px;
+            font-size: 14px;
+        }
+        .modal-box label {
+            display: block;
+            font-weight: 700;
+            margin: 12px 0 4px;
+            font-size: 14px;
+            color: #1a2a3a;
+        }
+        .modal-box input,
+        .modal-box select {
+            width: 100%;
+            padding: 11px 14px;
+            border: 2px solid #e2eaf1;
+            border-radius: 12px;
+            font-size: 14px;
+            outline: none;
+            transition: 0.3s;
+            background: #fafcfe;
+        }
+        .modal-box input:focus,
+        .modal-box select:focus {
+            border-color: var(--primary);
+            background: white;
+        }
+        .modal-box .row-2 {
+            display: flex;
+            gap: 12px;
+        }
+        .modal-box .row-2>div {
+            flex: 1;
+        }
+        .modal-box .coord-help {
+            display: flex;
+            gap: 8px;
+            margin-top: 6px;
+            flex-wrap: wrap;
+        }
+        .modal-box .coord-help .helper-btn {
+            background: #e8edf2;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s;
+            color: var(--primary);
+        }
+        .modal-box .coord-help .helper-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+        .modal-actions button {
+            padding: 11px 30px;
+            border: none;
+            border-radius: 50px;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 15px;
+            transition: 0.3s;
+        }
+        .modal-actions .btn-submit {
+            background: var(--primary);
+            color: white;
+        }
+        .modal-actions .btn-submit:hover {
+            background: var(--primary-light);
+        }
+        .modal-actions .btn-cancel {
+            background: #e8edf2;
+            color: #1a2a3a;
+        }
+        .modal-actions .btn-cancel:hover {
+            background: #d0d8e0;
+        }
+        .close-icon {
+            position: absolute;
+            top: 14px;
+            right: 20px;
+            font-size: 30px;
+            cursor: pointer;
+            color: #7a8a9a;
+            transition: 0.3s;
+            line-height: 1;
+        }
+        .close-icon:hover {
+            color: var(--primary);
+            transform: rotate(90deg);
+        }
+        .map-click-hint {
+            background: #fff3e0;
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            color: #e65100;
+            margin-top: 8px;
+            display: none;
+            font-weight: 600;
+        }
+        .map-click-hint.active {
+            display: block;
+        }
+
+        /* ---------- FOOTER ---------- */
+        .footer {
+            background: var(--primary);
+            color: #b0cbd9;
+            text-align: center;
+            padding: 20px;
+            font-size: 14px;
+            margin-top: 6px;
+        }
+        .footer span {
+            color: var(--gold);
+        }
+
+        /* ---------- RESPONSIVE ---------- */
+        @media (max-width: 820px) {
+            .navbar {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+                padding: 10px 15px;
+            }
+            .nav-links a {
+                font-size: 13px;
+            }
+            .controls {
+                top: 110px;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+                padding: 12px 15px;
+            }
+            .controls .search-wrap {
+                min-width: unset;
+            }
+            .controls .filter-group {
+                justify-content: center;
+            }
+            .controls .action-group {
+                justify-content: center;
+            }
+            .action-btn {
+                font-size: 12px;
+                padding: 8px 14px;
+            }
+            #map {
+                height: 420px;
+            }
+            .hero h1 {
+                font-size: 24px;
+            }
+            .hero .mission-highlight {
+                font-size: 13px;
+                padding: 10px 14px;
+            }
+            .official-section .bpc-box {
+                flex-direction: column;
+                text-align: center;
+                padding: 16px;
+            }
+            .official-section .bpc-box p {
+                text-align: center;
+            }
+            .modal-box {
+                padding: 20px 16px 24px;
+                max-height: 100vh;
+                border-radius: 16px;
+            }
+            .modal-box .row-2 {
+                flex-direction: column;
+                gap: 0;
+            }
+            .modal-actions button {
+                flex: 1;
+                text-align: center;
+            }
+            .about-section .mission-box {
+                padding: 20px 18px;
+                font-size: 15px;
+            }
+            .station-counter {
+                text-align: center;
+                width: 100%;
+            }
+            #toast-container {
+                top: 10px;
+                right: 10px;
+                max-width: 100%;
+            }
+            .toast {
+                font-size: 14px;
+                padding: 12px 16px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            #map {
+                height: 340px;
+            }
+            .controls .filter-btn {
+                font-size: 12px;
+                padding: 5px 12px;
+            }
+            .action-btn {
+                font-size: 11px;
+                padding: 6px 12px;
+            }
+            .modal-box h2 {
+                font-size: 22px;
+            }
+            .nav-links .cta-btn {
+                padding: 4px 14px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ========== TOAST CONTAINER ========== -->
+    <div id="toast-container"></div>
+
+    <!-- ========== NAVBAR ========== -->
+    <nav class="navbar">
+        <div class="logo">Gas<span>Koi</span>Pabo</div>
+        <div class="nav-links">
+            <a href="#">Home</a>
+            <a href="#about">About</a>
+            <a href="#official">Official Data</a>
+            <a href="#" class="cta-btn" id="openModalBtn">+ Add Station</a>
+        </div>
+    </nav>
+
+    <!-- ========== HERO ========== -->
+    <section class="hero">
+        <h1>Find <span>Gas &amp; CNG</span> Stations in Bangladesh</h1>
+        <p>Real-time, accurate geographical data to help commuters and businesses find fuel seamlessly.</p>
+        <div class="mission-highlight">
+            “GasKoiPabo is a comprehensive digital platform designed to locate gas and CNG stations across Bangladesh.
+            Our mission is to provide real-time, accurate geographical data to help commuters and businesses
+            find fuel seamlessly, anywhere in the country.”
+        </div>
+    </section>
+
+    <!-- ========== CONTROLS ========== -->
+    <div class="controls">
+        <div class="search-wrap">
+            <input type="text" id="searchInput" placeholder="🔍 Search by name, city, or address..." />
+        </div>
+
+        <div class="filter-group">
+            <button class="filter-btn active" data-type="all">All</button>
+            <button class="filter-btn" data-type="gas">⛽ Petrol</button>
+            <button class="filter-btn" data-type="cng">🔵 CNG</button>
+        </div>
+
+        <div class="action-group">
+            <button class="action-btn location-btn" id="locateBtn">📍 My Location</button>
+            <button class="action-btn google-btn" id="googleImportBtn">🌐 Import Google Places</button>
+            <button class="action-btn add-btn" id="openModalBtn2">➕ Add</button>
+            <button class="action-btn danger-btn" id="resetBtn" title="Reset to default stations">↺ Reset</button>
+        </div>
+
+        <span class="station-counter" id="stationCounter">📍 0 stations</span>
+    </div>
+
+    <!-- ========== GOOGLE MAP ========== -->
+    <div id="map"></div>
+
+    <!-- ========== OFFICIAL / BPC ========== -->
+    <section class="official-section" id="official">
+        <h3>🏛️ Official Data Partnership with <span>BPC</span></h3>
+        <div class="bpc-box">
+            <p>
+                <strong>Bangladesh Petroleum Corporation (BPC)</strong> is the national authority overseeing fuel distribution.
+                We are actively reaching out to BPC to integrate <strong>government-verified, official lists</strong>
+                of all licensed fuel stations across the country. Once approved, this data will provide the most
+                accurate and authoritative source for GasKoiPabo.
+            </p>
+            <div class="status-badge">
+                Status: <span>In Discussion</span> 🤝
+            </div>
+        </div>
+        <p style="margin-top:10px; font-size:13px; color:#3a5a6e;">
+            ⏳ Until official data is live, we rely on our community and Google Places to keep the map updated.
+        </p>
+    </section>
+
+    <!-- ========== ABOUT ========== -->
+    <section class="about-section" id="about">
+        <h2>About <span>GasKoiPabo</span></h2>
+        <div class="mission-box">
+            <strong>GasKoiPabo</strong> is a comprehensive digital platform designed to locate gas and CNG stations across Bangladesh.
+            Our mission is to provide <strong>real-time, accurate geographical data</strong> to help commuters and businesses
+            find fuel seamlessly, anywhere in the country.
+            <br /><br />
+            We are building a community-driven network where station owners can update stock levels, and drivers can navigate
+            with confidence — saving time, money, and reducing unnecessary travel.
+            <br /><br />
+            <span style="background:#eaf3fa; padding:4px 16px; border-radius:30px; font-size:14px; display:inline-block;">
+                📌 Data Sources: Community Submissions · Google Places · OpenStreetMap · (Soon) BPC Official Data
+            </span>
+        </div>
+    </section>
+
+    <!-- ========== MODAL: ADD STATION ========== -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-box">
+            <span class="close-icon" id="closeModalBtn">&times;</span>
+            <h2>➕ Add a Station</h2>
+            <p class="sub">Help your community by adding a missing gas or CNG station.</p>
+
+            <label for="stationName">Station Name *</label>
+            <input type="text" id="stationName" placeholder="e.g. Meghna Petrol Pump" />
+
+            <label for="stationAddress">Address *</label>
+            <input type="text" id="stationAddress" placeholder="e.g. Mohakhali, Dhaka" />
+
+            <label for="stationType">Fuel Type *</label>
+            <select id="stationType">
+                <option value="gas">⛽ Petrol (Gas)</option>
+                <option value="cng">🔵 CNG</option>
+            </select>
+
+            <div class="row-2">
+                <div>
+                    <label for="stationLat">Latitude *</label>
+                    <input type="number" id="stationLat" placeholder="e.g. 23.8103" step="any" />
+                </div>
+                <div>
+                    <label for="stationLng">Longitude *</label>
+                    <input type="number" id="stationLng" placeholder="e.g. 90.4125" step="any" />
+                </div>
+            </div>
+
+            <div class="coord-help">
+                <button class="helper-btn" id="pickMapBtn">🗺️ Pick from Map</button>
+                <button class="helper-btn" id="getLocationBtn">📍 Use My Location</button>
+            </div>
+            <div class="map-click-hint" id="mapClickHint">👆 Click anywhere on the map to set coordinates.</div>
+
+            <label for="stationStatus">Current Status</label>
+            <select id="stationStatus">
+                <option value="In Stock">✅ In Stock</option>
+                <option value="Low Stock">🟡 Low Stock</option>
+                <option value="Out of Stock">🔴 Out of Stock</option>
+            </select>
+
+            <div class="modal-actions">
+                <button class="btn-cancel" id="closeModalBtn2">Cancel</button>
+                <button class="btn-submit" id="submitStationBtn">Add Station</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== FOOTER ========== -->
+    <div class="footer">
+        &copy; 2026 <span>GasKoiPabo</span> · Helping Bangladesh find fuel seamlessly ·
+        Built with ❤️ · Data from Community, Google Places & BPC (pending)
+    </div>
+
+    <!-- ========== GOOGLE MAPS API ========== -->
+    <script async defer
+        src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAOVYRIgupAurZup5y1PRh8Ismb1A3lLao&libraries=places&callback=initMap">
+    </script>
+
+    <script>
+        // ================================================================
+        // 1. TOAST SYSTEM
+        // ================================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+            toast.innerHTML = `<span class="icon">${icons[type] || 'ℹ️'}</span><span class="msg">${message}</span>`;
+            container.appendChild(toast);
+            void toast.offsetWidth;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 400);
+            }, 3800);
+        }
+
+        // ================================================================
+        // 2. DEFAULT STATIONS
+        // ================================================================
+        const defaultStations = [
+            { id: 1, name: "Meghna Petrol Pump", lat: 23.8103, lng: 90.4125, type: "gas", address: "Mohakhali, Dhaka",
+                status: "In Stock" },
+            { id: 2, name: "Rupganj CNG Station", lat: 23.8200, lng: 90.4300, type: "cng", address: "Rupganj, Narayanganj",
+                status: "In Stock" },
+            { id: 3, name: "Shahjalal Fuel Centre", lat: 23.7900, lng: 90.4000, type: "gas", address: "Airport Road, Dhaka",
+                status: "Low Stock" },
+            { id: 4, name: "Mirpur CNG Filling", lat: 23.8050, lng: 90.3700, type: "cng", address: "Mirpur-10, Dhaka",
+                status: "Out of Stock" },
+            { id: 5, name: "Gulshan Petrol & CNG", lat: 23.7920, lng: 90.4150, type: "gas", address: "Gulshan-2, Dhaka",
+                status: "In Stock" },
+            { id: 6, name: "Uttara CNG Station", lat: 23.8750, lng: 90.3850, type: "cng", address: "Uttara Sector-4, Dhaka",
+                status: "In Stock" },
+            { id: 7, name: "Agrabad Petrol Pump", lat: 22.3300, lng: 91.8300, type: "gas", address: "Agrabad, Chittagong",
+                status: "In Stock" },
+            { id: 8, name: "EPZ CNG Filling", lat: 22.3100, lng: 91.8100, type: "cng", address: "Chittagong EPZ",
+                status: "In Stock" },
+            { id: 9, name: "Kazi Shahidullah Fuel", lat: 22.3500, lng: 91.8450, type: "gas", address: "Pahartali, Chittagong",
+                status: "Low Stock" },
+            { id: 10, name: "Sylhet CNG & Petrol", lat: 24.8949, lng: 91.8687, type: "cng", address: "Zindabazar, Sylhet",
+                status: "In Stock" },
+            { id: 11, name: "Shahjalal Uposhohor Fuel", lat: 24.9100, lng: 91.8800, type: "gas", address: "Uposhohor, Sylhet",
+                status: "In Stock" },
+            { id: 12, name: "Rajshahi CNG Centre", lat: 24.3782, lng: 88.6050, type: "cng", address: "Padma River Side, Rajshahi",
+                status: "Out of Stock" },
+            { id: 13, name: "Shibpur Petrol Pump", lat: 24.4000, lng: 88.6000, type: "gas", address: "Shibpur, Rajshahi",
+                status: "In Stock" },
+            { id: 14, name: "Khalishpur Fuel Station", lat: 22.8500, lng: 89.5500, type: "gas", address: "Khalishpur, Khulna",
+                status: "In Stock" },
+            { id: 15, name: "Barishal Petrol Pump", lat: 22.7000, lng: 90.3700, type: "gas", address: "Barishal City",
+                status: "In Stock" },
+            { id: 16, name: "Rangpur Petrol Pump", lat: 25.7500, lng: 89.2500, type: "gas", address: "Rangpur City",
+                status: "In Stock" },
+            { id: 17, name: "Conoco Filling Station", lat: 24.7500, lng: 90.4000, type: "gas", address: "Paurashava, Mymensingh",
+                status: "In Stock" },
+            { id: 18, name: "M/S Reaz CNG & Filling", lat: 24.7600, lng: 90.4100, type: "cng", address: "Mymensingh",
+                status: "In Stock" },
+        ];
+
+        // ================================================================
+        // 3. DATA MANAGEMENT (LocalStorage)
+        // ================================================================
+        let stations = [];
+        let nextId = 1;
+
+        function loadStations() {
+            const stored = localStorage.getItem('gaskoipabo_stations');
+            if (stored) {
+                try {
+                    stations = JSON.parse(stored);
+                    if (!Array.isArray(stations) || stations.length === 0) throw new Error('Empty');
+                    const maxId = stations.reduce((max, s) => Math.max(max, s.id || 0), 0);
+                    nextId = maxId + 1;
+                } catch (e) {
+                    stations = JSON.parse(JSON.stringify(defaultStations));
+                    nextId = stations.reduce((max, s) => Math.max(max, s.id || 0), 0) + 1;
+                }
+            } else {
+                stations = JSON.parse(JSON.stringify(defaultStations));
+                nextId = stations.reduce((max, s) => Math.max(max, s.id || 0), 0) + 1;
+            }
+        }
+
+        function saveStations() {
+            localStorage.setItem('gaskoipabo_stations', JSON.stringify(stations));
+            updateCounter();
+        }
+
+        function resetToDefault() {
+            if (confirm('Reset all stations to default? (Your added/imported data will be lost.)')) {
+                stations = JSON.parse(JSON.stringify(defaultStations));
+                nextId = stations.reduce((max, s) => Math.max(max, s.id || 0), 0) + 1;
+                saveStations();
+                renderMarkers(currentFilter, searchInput.value);
+                showToast('Reset to default stations.', 'info');
+            }
+        }
+
+        function updateCounter() {
+            document.getElementById('stationCounter').textContent = `📍 ${stations.length} stations`;
+        }
+
+        // ================================================================
+        // 4. GOOGLE MAP SETUP (INIT)
+        // ================================================================
+        let map;
+        let markers = [];
+        let infoWindow;
+        let currentLocationMarker = null;
+        let isPickingLocation = false;
+
+        // Helper to create custom teardrop markers with "G" or "C"
+        function createMarkerIcon(type) {
+            const color = type === 'gas' ? '#FFA000' : '#00BCD4';
+            return {
+                path: 'M0,0 C2.5,-15 7.5,-15 10,0 C12.5,15 0,25 0,25 C0,25 -12.5,15 -10,0 Z',
+                fillColor: color,
+                fillOpacity: 1,
+                strokeColor: '#ffffff',
+                strokeWeight: 2,
+                scale: 1.3,
+                anchor: new google.maps.Point(0, 25),
+                labelOrigin: new google.maps.Point(0, 5)
+            };
+        }
+
+        // The global callback for Google Maps
+        window.initMap = function() {
+            // Center at Dhaka
+            const dhaka = { lat: 23.8103, lng: 90.4125 };
+            map = new google.maps.Map(document.getElementById('map'), {
+                center: dhaka,
+                zoom: 8,
+                mapTypeControl: true,
+                streetViewControl: false,
+                fullscreenControl: true,
+                zoomControl: true,
+                styles: [
+                    // subtle grayscale for cleaner look
+                    { featureType: 'poi', elementType: 'labels', stylers: [{ visibility: 'off' }] }
+                ]
+            });
+
+            infoWindow = new google.maps.InfoWindow();
+
+            // Initial render
+            renderMarkers(currentFilter, searchInput.value);
+
+            // Map click listener for "Pick from Map"
+            map.addListener('click', function(e) {
+                if (isPickingLocation) {
+                    document.getElementById('stationLat').value = e.latLng.lat().toFixed(6);
+                    document.getElementById('stationLng').value = e.latLng.lng().toFixed(6);
+                    document.getElementById('mapClickHint').classList.remove('active');
+                    isPickingLocation = false;
+                    showToast('✅ Coordinates picked from map!', 'success');
+                }
+            });
+
+            showToast('🗺️ GasKoiPabo is ready!', 'success');
+        };
+
+        // ================================================================
+        // 5. RENDER MARKERS (Google Maps Version)
+        // ================================================================
+        function renderMarkers(filterType = 'all', searchTerm = '') {
+            // Clear existing markers
+            markers.forEach(m => m.setMap(null));
+            markers = [];
+
+            const filtered = stations.filter(station => {
+                if (filterType !== 'all' && station.type !== filterType) return false;
+                if (searchTerm.trim() !== '') {
+                    const q = searchTerm.toLowerCase();
+                    const matchName = station.name.toLowerCase().includes(q);
+                    const matchAddr = station.address.toLowerCase().includes(q);
+                    if (!matchName && !matchAddr) return false;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                updateCounter();
+                return;
+            }
+
+            filtered.forEach(station => {
+                const position = { lat: station.lat, lng: station.lng };
+                const icon = createMarkerIcon(station.type);
+                const labelText = station.type === 'gas' ? 'G' : 'C';
+
+                const marker = new google.maps.Marker({
+                    position: position,
+                    map: map,
+                    icon: icon,
+                    label: {
+                        text: labelText,
+                        color: '#ffffff',
+                        fontWeight: 'bold',
+                        fontSize: '13px'
+                    },
+                    title: station.name,
+                });
+
+                // Status color
+                const statusColor = station.status === 'In Stock' ? '#2e7d32' :
+                    (station.status === 'Low Stock' ? '#ed6c02' : '#c62828');
+
+                const content = `
+                        <div style="min-width:180px; font-family: 'Segoe UI', sans-serif; padding: 4px 0;">
+                            <strong style="font-size:16px; color:#0b2a3b;">${station.name}</strong><br/>
+                            📍 ${station.address}<br/>
+                            🏷️ ${station.type.toUpperCase()}<br/>
+                            <span style="color:${statusColor}; font-weight:bold;">● ${station.status}</span>
+                            <br/><br/>
+                            <a href="https://www.google.com/maps/dir/?api=1&destination=${station.lat},${station.lng}" 
+                               target="_blank" style="background:#0b2a3b;color:white;padding:6px 16px;border-radius:30px;text-decoration:none;font-weight:600;font-size:13px;display:inline-block;">
+                               🧭 Navigate
+                            </a>
+                        </div>
+                    `;
+
+                marker.addListener('click', function() {
+                    infoWindow.setContent(content);
+                    infoWindow.open(map, marker);
+                });
+
+                markers.push(marker);
+            });
+
+            // Fit bounds to show all markers
+            if (filtered.length > 0) {
+                const bounds = new google.maps.LatLngBounds();
+                markers.forEach(m => {
+                    bounds.extend(m.getPosition());
+                });
+                map.fitBounds(bounds, 20); // 20px padding
+            }
+            updateCounter();
+        }
+
+        // ================================================================
+        // 6. SEARCH & FILTER
+        // ================================================================
+        const searchInput = document.getElementById('searchInput');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        let currentFilter = 'all';
+
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                filterBtns.forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentFilter = this.dataset.type;
+                renderMarkers(currentFilter, searchInput.value);
+            });
+        });
+
+        searchInput.addEventListener('input', function() {
+            renderMarkers(currentFilter, this.value);
+        });
+
+        // ================================================================
+        // 7. LOCATE USER
+        // ================================================================
+        document.getElementById('locateBtn').addEventListener('click', function() {
+            if (!navigator.geolocation) {
+                showToast('❌ Geolocation not supported.', 'error');
+                return;
+            }
+            showToast('📍 Fetching your location...', 'info');
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                    if (currentLocationMarker) {
+                        currentLocationMarker.setMap(null);
+                    }
+                    currentLocationMarker = new google.maps.Marker({
+                        position: loc,
+                        map: map,
+                        icon: {
+                            path: google.maps.SymbolPath.CIRCLE,
+                            fillColor: '#00695c',
+                            fillOpacity: 0.7,
+                            strokeColor: 'white',
+                            strokeWeight: 3,
+                            scale: 12,
+                        },
+                        title: 'You are here'
+                    });
+                    map.setCenter(loc);
+                    map.setZoom(14);
+                    showToast('📍 Location found!', 'success');
+                },
+                () => {
+                    showToast('❌ Could not get location. Please enable GPS.', 'error');
+                }, { enableHighAccuracy: true }
+            );
+        });
+
+        // ================================================================
+        // 8. GOOGLE PLACES API - BULK IMPORT (using provided key)
+        // ================================================================
+        document.getElementById('googleImportBtn').addEventListener('click', async function() {
+            const key = 'AIzaSyAOVYRIgupAurZup5y1PRh8Ismb1A3lLao'; // Using the provided key
+            const divisions = [
+                'Dhaka', 'Chittagong', 'Sylhet', 'Rajshahi',
+                'Khulna', 'Barishal', 'Rangpur', 'Mymensingh'
+            ];
+
+            this.textContent = '⏳ Importing...';
+            this.disabled = true;
+            let totalAdded = 0;
+            let totalSkipped = 0;
+
+            for (const div of divisions) {
+                try {
+                    const query = `petrol station in ${div}, Bangladesh`;
+                    const url =
+                        `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(query)}&key=${key}`;
+                    const response = await fetch(url);
+                    const data = await response.json();
+
+                    if (data.status !== 'OK') {
+                        showToast(`⚠️ ${div}: ${data.status}`, 'error');
+                        continue;
+                    }
+
+                    let added = 0;
+                    data.results.forEach(place => {
+                        if (!place.geometry || !place.geometry.location) return;
+                        const lat = place.geometry.location.lat;
+                        const lng = place.geometry.location.lng;
+                        const name = place.name || 'Unnamed Station';
+                        const address = place.formatted_address || 'Address not available';
+
+                        const isDuplicate = stations.some(s =>
+                            s.name.toLowerCase() === name.toLowerCase() &&
+                            Math.abs(s.lat - lat) < 0.01 &&
+                            Math.abs(s.lng - lng) < 0.01
+                        );
+
+                        if (!isDuplicate) {
+                            stations.push({
+                                id: nextId++,
+                                name: name,
+                                lat: lat,
+                                lng: lng,
+                                type: 'gas',
+                                address: address,
+                                status: 'In Stock'
+                            });
+                            added++;
+                        } else {
+                            totalSkipped++;
+                        }
+                    });
+                    totalAdded += added;
+                    if (added > 0) showToast(`✅ ${div}: Added ${added} stations.`, 'success');
+                } catch (err) {
+                    showToast(`❌ Error in ${div}: ${err.message}`, 'error');
+                }
+            }
+
+            saveStations();
+            renderMarkers(currentFilter, searchInput.value);
+            showToast(`🎉 Import complete! Added ${totalAdded} new stations. (Skipped ${totalSkipped} duplicates)`, 'success');
+            this.textContent = '🌐 Import Google Places';
+            this.disabled = false;
+        });
+
+        // ================================================================
+        // 9. MODAL LOGIC
+        // ================================================================
+        const modalOverlay = document.getElementById('modalOverlay');
+
+        function openModal() {
+            modalOverlay.classList.add('show');
+            document.getElementById('stationName').value = '';
+            document.getElementById('stationAddress').value = '';
+            document.getElementById('stationType').value = 'gas';
+            document.getElementById('stationLat').value = '';
+            document.getElementById('stationLng').value = '';
+            document.getElementById('stationStatus').value = 'In Stock';
+            document.getElementById('mapClickHint').classList.remove('active');
+            isPickingLocation = false;
+        }
+
+        function closeModal() {
+            modalOverlay.classList.remove('show');
+            isPickingLocation = false;
+            document.getElementById('mapClickHint').classList.remove('active');
+        }
+
+        document.getElementById('openModalBtn').addEventListener('click', (e) => { e.preventDefault();
+            openModal(); });
+        document.getElementById('openModalBtn2').addEventListener('click', openModal);
+        document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+        document.getElementById('closeModalBtn2').addEventListener('click', closeModal);
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) closeModal();
+        });
+
+        // Pick from Map (Google Maps version)
+        document.getElementById('pickMapBtn').addEventListener('click', function() {
+            isPickingLocation = !isPickingLocation;
+            const hint = document.getElementById('mapClickHint');
+            if (isPickingLocation) {
+                hint.classList.add('active');
+                hint.textContent = '👆 Click anywhere on the map to set coordinates. Click "Pick from Map" again to cancel.';
+                showToast('🗺️ Click on the map to pick coordinates.', 'info');
+            } else {
+                hint.classList.remove('active');
+            }
+        });
+
+        // Use My Location for coordinates
+        document.getElementById('getLocationBtn').addEventListener('click', function() {
+            if (!navigator.geolocation) {
+                showToast('❌ Geolocation not supported.', 'error');
+                return;
+            }
+            showToast('📍 Getting your location...', 'info');
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    document.getElementById('stationLat').value = pos.coords.latitude.toFixed(6);
+                    document.getElementById('stationLng').value = pos.coords.longitude.toFixed(6);
+                    showToast('✅ Location set in coordinates!', 'success');
+                    map.setCenter({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+                    map.setZoom(14);
+                },
+                () => {
+                    showToast('❌ Could not get location. Please allow GPS.', 'error');
+                }, { enableHighAccuracy: true }
+            );
+        });
+
+        // Submit new station
+        document.getElementById('submitStationBtn').addEventListener('click', function() {
+            const name = document.getElementById('stationName').value.trim();
+            const address = document.getElementById('stationAddress').value.trim();
+            const type = document.getElementById('stationType').value;
+            const lat = parseFloat(document.getElementById('stationLat').value);
+            const lng = parseFloat(document.getElementById('stationLng').value);
+            const status = document.getElementById('stationStatus').value;
+
+            if (!name || !address || isNaN(lat) || isNaN(lng)) {
+                showToast('⚠️ Please fill in all required fields (*).', 'error');
+                return;
+            }
+
+            const dup = stations.some(s =>
+                s.name.toLowerCase() === name.toLowerCase() &&
+                Math.abs(s.lat - lat) < 0.005 &&
+                Math.abs(s.lng - lng) < 0.005
+            );
+            if (dup) {
+                showToast('⚠️ This station already exists in the database.', 'error');
+                return;
+            }
+
+            stations.push({
+                id: nextId++,
+                name: name,
+                address: address,
+                type: type,
+                lat: lat,
+                lng: lng,
+                status: status
+            });
+
+            saveStations();
+            renderMarkers(currentFilter, searchInput.value);
+            closeModal();
+            showToast('✅ Station added successfully!', 'success');
+        });
+
+        // ================================================================
+        // 10. RESET
+        // ================================================================
+        document.getElementById('resetBtn').addEventListener('click', resetToDefault);
+
+        // ================================================================
+        // 11. KEYBOARD SHORTCUTS
+        // ================================================================
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+            if (e.key === 'Enter' && modalOverlay.classList.contains('show')) {
+                document.getElementById('submitStationBtn').click();
+            }
+        });
+
+        // ================================================================
+        // 12. INIT DATA (before map loads, but we load it anyway)
+        // ================================================================
+        loadStations();
+        updateCounter();
+        console.log(`🚗 GasKoiPabo loaded! ${stations.length} stations ready.`);
+        console.log('💡 Google Maps API loaded with Places library. Click "Import Google Places" to fetch real stations.');
+    </script>
+</body>
+</html>
